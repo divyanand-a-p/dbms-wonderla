@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visitor Dashboard — Wonderla</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #0a0a0f;
+            --surface: #111118;
+            --surface2: #18181f;
+            --border: rgba(255,255,255,0.07);
+            --orange: #FF6B2B;
+            --orange-glow: rgba(255,107,43,0.25);
+            --teal: #00D4B4;
+            --teal-glow: rgba(0,212,180,0.2);
+            --purple: #8B5CF6;
+            --text: #f0ede8;
+            --muted: rgba(240,237,232,0.4);
+        }
+
+        body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed; left: 0; top: 0; bottom: 0; width: 260px;
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex; flex-direction: column;
+            z-index: 100;
+        }
+        .sidebar-logo {
+            padding: 28px 24px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; gap: 12px;
+        }
+        .sidebar-logo-icon { width: 40px; height: 40px; background: linear-gradient(135deg, var(--orange), #ff9e4f); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
+        .sidebar-logo-text { font-family: 'Bebas Neue'; font-size: 1.4rem; letter-spacing: 2px; }
+        .sidebar-logo-sub { font-size: 0.65rem; color: var(--muted); letter-spacing: 2px; }
+
+        .sidebar-user {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+        }
+        .user-avatar {
+            width: 48px; height: 48px;
+            background: linear-gradient(135deg, var(--orange), var(--purple));
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 1.3rem; font-weight: 700; margin-bottom: 10px;
+        }
+        .user-name { font-size: 0.95rem; font-weight: 600; }
+        .user-badge {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 2px 8px; background: rgba(255,107,43,0.15);
+            border-radius: 20px; font-size: 0.65rem; color: var(--orange); margin-top: 4px;
+            border: 1px solid rgba(255,107,43,0.2);
+        }
+
+        .sidebar-nav { flex: 1; padding: 16px 12px; }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 11px 14px; border-radius: 10px;
+            color: var(--muted); font-size: 0.9rem; font-weight: 500;
+            cursor: pointer; transition: all 0.2s; margin-bottom: 4px;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+        .nav-item.active { background: rgba(255,107,43,0.1); color: var(--orange); }
+        .nav-icon { font-size: 1.1rem; width: 24px; text-align: center; }
+
+        .sidebar-footer {
+            padding: 16px 12px;
+            border-top: 1px solid var(--border);
+        }
+        .btn-logout {
+            width: 100%; padding: 11px; border-radius: 10px;
+            background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+            color: var(--muted); font-family: 'DM Sans'; font-size: 0.85rem;
+            cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-logout:hover { border-color: rgba(255,80,80,0.3); color: #ff8080; background: rgba(255,80,80,0.05); }
+
+        /* Main content */
+        .main { margin-left: 260px; padding: 40px; min-height: 100vh; }
+
+        /* Tab panels */
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* Page header */
+        .page-header { margin-bottom: 36px; }
+        .page-title { font-family: 'Bebas Neue'; font-size: 2.8rem; letter-spacing: 2px; }
+        .page-title span { color: var(--orange); }
+        .page-sub { color: var(--muted); font-size: 0.9rem; margin-top: 6px; }
+
+        /* Cards grid */
+        .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; margin-bottom: 36px; }
+        .stat-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 16px; padding: 24px 20px;
+            position: relative; overflow: hidden;
+        }
+        .stat-card::after {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, var(--orange), #ff9e4f);
+        }
+        .stat-value { font-family: 'Bebas Neue'; font-size: 2.4rem; color: var(--orange); }
+        .stat-label { font-size: 0.8rem; color: var(--muted); margin-top: 4px; letter-spacing: 0.5px; }
+        .stat-icon { font-size: 1.8rem; margin-bottom: 12px; }
+
+        /* Ticket booking */
+        .booking-form { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 32px; }
+        .section-title { font-family: 'Bebas Neue'; font-size: 1.6rem; letter-spacing: 1.5px; margin-bottom: 24px; }
+
+        .ticket-types { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 32px; }
+        .ticket-card {
+            background: var(--surface2); border: 2px solid var(--border);
+            border-radius: 16px; padding: 24px 20px; cursor: pointer;
+            transition: all 0.25s; position: relative; overflow: hidden;
+        }
+        .ticket-card::before {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(135deg, var(--orange-glow), transparent);
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .ticket-card.selected { border-color: var(--orange); }
+        .ticket-card.selected::before { opacity: 1; }
+        .ticket-card:hover { border-color: rgba(255,107,43,0.4); transform: translateY(-2px); }
+        .ticket-type { font-family: 'Bebas Neue'; font-size: 1.4rem; letter-spacing: 1px; }
+        .ticket-price { font-size: 2rem; font-weight: 700; color: var(--orange); margin: 8px 0; }
+        .ticket-price span { font-size: 1rem; color: var(--muted); }
+        .ticket-badge {
+            display: inline-block; padding: 3px 8px; border-radius: 6px;
+            font-size: 0.65rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
+        }
+        .badge-std { background: rgba(0,212,180,0.1); color: var(--teal); border: 1px solid rgba(0,212,180,0.2); }
+        .badge-prem { background: rgba(255,107,43,0.1); color: var(--orange); border: 1px solid rgba(255,107,43,0.2); }
+        .badge-vip { background: rgba(139,92,246,0.1); color: var(--purple); border: 1px solid rgba(139,92,246,0.2); }
+        .ticket-perks { margin-top: 12px; font-size: 0.78rem; color: var(--muted); line-height: 1.8; }
+
+        /* Rides selector */
+        .rides-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+        .ride-chip {
+            background: var(--surface2); border: 1.5px solid var(--border);
+            border-radius: 12px; padding: 14px 16px; cursor: pointer;
+            transition: all 0.2s; text-align: center;
+        }
+        .ride-chip.selected { border-color: var(--teal); background: rgba(0,212,180,0.06); }
+        .ride-chip:hover { border-color: rgba(0,212,180,0.3); }
+        .ride-chip-icon { font-size: 1.4rem; margin-bottom: 6px; }
+        .ride-chip-name { font-size: 0.82rem; font-weight: 500; }
+        .ride-chip-type { font-size: 0.65rem; color: var(--muted); margin-top: 3px; }
+        .ride-chip-dur { font-size: 0.65rem; color: var(--orange); margin-top: 2px; }
+
+        /* Payment form */
+        .payment-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+        .payment-option {
+            background: var(--surface2); border: 2px solid var(--border);
+            border-radius: 12px; padding: 16px; cursor: pointer;
+            transition: all 0.2s; display: flex; align-items: center; gap: 12px;
+        }
+        .payment-option.selected { border-color: var(--orange); }
+        .payment-option:hover { border-color: rgba(255,107,43,0.3); }
+        .payment-option-icon { font-size: 1.4rem; }
+        .payment-option-label { font-size: 0.88rem; font-weight: 500; }
+
+        /* Order summary */
+        .summary-box {
+            background: var(--surface2); border-radius: 14px;
+            padding: 20px 24px; margin-bottom: 24px;
+            border: 1px solid var(--border);
+        }
+        .summary-row { display: flex; justify-content: space-between; font-size: 0.88rem; padding: 6px 0; }
+        .summary-row.total { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 12px; font-weight: 700; font-size: 1rem; }
+        .summary-row.total .val { color: var(--orange); font-family: 'Bebas Neue'; font-size: 1.3rem; }
+
+        .btn-book {
+            width: 100%; padding: 16px; border-radius: 14px;
+            background: linear-gradient(135deg, var(--orange), #ff9e4f);
+            border: none; color: white; font-family: 'DM Sans'; font-size: 1rem; font-weight: 700;
+            cursor: pointer; transition: all 0.3s; letter-spacing: 0.5px;
+        }
+        .btn-book:hover { box-shadow: 0 8px 30px var(--orange-glow); transform: translateY(-2px); }
+
+        /* History table */
+        .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        thead { background: var(--surface2); }
+        th { padding: 14px 20px; text-align: left; font-size: 0.75rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+        td { padding: 14px 20px; font-size: 0.88rem; border-top: 1px solid var(--border); }
+        tr:hover td { background: rgba(255,255,255,0.02); }
+        .badge-type {
+            display: inline-block; padding: 3px 10px; border-radius: 6px;
+            font-size: 0.7rem; font-weight: 600; letter-spacing: 0.5px;
+        }
+        .type-standard { background: rgba(0,212,180,0.1); color: var(--teal); }
+        .type-premium { background: rgba(255,107,43,0.1); color: var(--orange); }
+        .type-vip { background: rgba(139,92,246,0.1); color: var(--purple); }
+
+        /* Success modal */
+        .modal-overlay {
+            display: none; position: fixed; inset: 0; z-index: 1000;
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(10px);
+            align-items: center; justify-content: center;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 24px; padding: 48px; text-align: center; max-width: 400px;
+            animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        @keyframes popIn { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .modal-icon { font-size: 4rem; margin-bottom: 16px; }
+        .modal-title { font-family: 'Bebas Neue'; font-size: 2rem; margin-bottom: 8px; }
+        .modal-text { color: var(--muted); font-size: 0.9rem; line-height: 1.6; margin-bottom: 24px; }
+        .modal-btn {
+            padding: 12px 32px; border-radius: 12px;
+            background: linear-gradient(135deg, var(--orange), #ff9e4f);
+            border: none; color: white; font-family: 'DM Sans'; font-size: 0.9rem; font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Rides page */
+        .rides-showcase { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+        .ride-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 16px; padding: 24px; transition: all 0.25s;
+            position: relative; overflow: hidden;
+        }
+        .ride-card:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(0,0,0,0.3); border-color: rgba(255,107,43,0.2); }
+        .ride-type-tag {
+            position: absolute; top: 16px; right: 16px;
+            padding: 4px 10px; border-radius: 8px; font-size: 0.65rem; font-weight: 700;
+            letter-spacing: 1px; text-transform: uppercase;
+        }
+        .tag-thrill { background: rgba(239,68,68,0.15); color: #f87171; }
+        .tag-water { background: rgba(59,130,246,0.15); color: #60a5fa; }
+        .tag-kids { background: rgba(250,204,21,0.15); color: #fbbf24; }
+        .tag-family { background: rgba(0,212,180,0.15); color: var(--teal); }
+        .ride-emoji { font-size: 2.5rem; margin-bottom: 12px; }
+        .ride-name { font-family: 'Bebas Neue'; font-size: 1.3rem; letter-spacing: 1px; margin-bottom: 6px; }
+        .ride-dur { font-size: 0.8rem; color: var(--muted); }
+        .ride-active { margin-top: 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; color: #4ade80; }
+        .dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.3} }
+
+        /* Chat bubble */
+        .chat-fab {
+            position: fixed; bottom: 28px; right: 28px; z-index: 500;
+            width: 60px; height: 60px;
+            background: linear-gradient(135deg, var(--orange), #ff9e4f);
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; cursor: pointer; box-shadow: 0 8px 30px var(--orange-glow);
+            transition: all 0.3s; border: none;
+        }
+        .chat-fab:hover { transform: scale(1.1); }
+        .chat-fab .notif {
+            position: absolute; top: -2px; right: -2px;
+            width: 18px; height: 18px; background: var(--teal);
+            border-radius: 50%; border: 2px solid var(--bg); font-size: 0.6rem;
+            display: flex; align-items: center; justify-content: center; font-weight: 700;
+        }
+
+        /* Chat window */
+        .chat-window {
+            display: none; position: fixed; bottom: 100px; right: 28px; z-index: 499;
+            width: 370px; height: 520px;
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 20px; overflow: hidden;
+            flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            animation: slideUp 0.3s ease;
+        }
+        .chat-window.open { display: flex; }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .chat-header {
+            padding: 16px 20px; border-bottom: 1px solid var(--border);
+            background: linear-gradient(135deg, rgba(255,107,43,0.1), rgba(0,212,180,0.05));
+            display: flex; align-items: center; gap: 12px;
+        }
+        .chat-avatar { width: 36px; height: 36px; background: linear-gradient(135deg, var(--orange), #ff9e4f); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+        .chat-name { font-weight: 600; font-size: 0.9rem; }
+        .chat-status { font-size: 0.7rem; color: #4ade80; }
+        .chat-close { margin-left: auto; cursor: pointer; opacity: 0.5; font-size: 1.2rem; background: none; border: none; color: var(--text); }
+        .chat-close:hover { opacity: 1; }
+
+        .chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+        .chat-messages::-webkit-scrollbar { width: 4px; }
+        .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+        .msg { max-width: 85%; }
+        .msg-bot { align-self: flex-start; }
+        .msg-user { align-self: flex-end; }
+
+        .msg-bubble {
+            padding: 10px 14px; border-radius: 14px; font-size: 0.85rem; line-height: 1.5;
+            white-space: pre-wrap; word-break: break-word;
+        }
+        .msg-bot .msg-bubble { background: var(--surface2); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+        .msg-user .msg-bubble { background: linear-gradient(135deg, var(--orange), #ff9e4f); color: white; border-bottom-right-radius: 4px; }
+        .msg-time { font-size: 0.65rem; color: var(--muted); margin-top: 4px; padding: 0 4px; }
+        .msg-bot .msg-time { text-align: left; }
+        .msg-user .msg-time { text-align: right; }
+
+        .typing { display: flex; gap: 4px; padding: 10px 14px; }
+        .typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: bounce 1.2s infinite; }
+        .typing span:nth-child(2) { animation-delay: 0.2s; }
+        .typing span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bounce { 0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)} }
+
+        .chat-suggestions { padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 6px; border-top: 1px solid var(--border); }
+        .chip-btn { padding: 5px 12px; border-radius: 20px; background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-family: 'DM Sans'; font-size: 0.72rem; cursor: pointer; transition: all 0.2s; }
+        .chip-btn:hover { border-color: var(--orange); color: var(--orange); }
+
+        .chat-input-row { padding: 12px; display: flex; gap: 8px; border-top: 1px solid var(--border); }
+        .chat-input {
+            flex: 1; padding: 10px 14px; background: var(--surface2);
+            border: 1px solid var(--border); border-radius: 10px;
+            color: var(--text); font-family: 'DM Sans'; font-size: 0.85rem;
+            outline: none; transition: border-color 0.2s;
+        }
+        .chat-input:focus { border-color: var(--orange); }
+        .chat-send {
+            width: 38px; height: 38px; border-radius: 10px;
+            background: linear-gradient(135deg, var(--orange), #ff9e4f);
+            border: none; cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s;
+        }
+        .chat-send:hover { transform: scale(1.05); }
+    </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+    <div class="sidebar-logo">
+        <div class="sidebar-logo-icon">🎢</div>
+        <div>
+            <div class="sidebar-logo-text">WONDERLA</div>
+            <div class="sidebar-logo-sub">VISITOR PORTAL</div>
+        </div>
+    </div>
+
+    <div class="sidebar-user">
+        <div class="user-avatar" id="user-avatar">👤</div>
+        <div class="user-name" id="user-name">Loading...</div>
+        <div class="user-badge">🎡 Visitor</div>
+    </div>
+
+    <nav class="sidebar-nav">
+        <div class="nav-item active" onclick="showTab('home')"><span class="nav-icon">🏠</span> Dashboard</div>
+        <div class="nav-item" onclick="showTab('book')"><span class="nav-icon">🎟️</span> Book Tickets</div>
+        <div class="nav-item" onclick="showTab('rides')"><span class="nav-icon">🎢</span> Explore Rides</div>
+        <div class="nav-item" onclick="showTab('history')"><span class="nav-icon">📋</span> My Bookings</div>
+    </nav>
+
+    <div class="sidebar-footer">
+        <button class="btn-logout" onclick="logout()">🚪 Sign Out</button>
+    </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+    <!-- HOME TAB -->
+    <div class="tab-panel active" id="tab-home">
+        <div class="page-header">
+            <div class="page-title">WELCOME BACK, <span id="greeting-name">VISITOR</span>!</div>
+            <div class="page-sub">Ready for another thrilling adventure at Wonderla?</div>
+        </div>
+
+        <div class="cards-grid">
+            <div class="stat-card">
+                <div class="stat-icon">🎟️</div>
+                <div class="stat-value" id="stat-bookings">—</div>
+                <div class="stat-label">Total Bookings</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">💰</div>
+                <div class="stat-value" id="stat-spent">—</div>
+                <div class="stat-label">Total Spent</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🎢</div>
+                <div class="stat-value" id="stat-rides">10+</div>
+                <div class="stat-label">Available Rides</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">⏰</div>
+                <div class="stat-value">11AM</div>
+                <div class="stat-label">Park Opens Today</div>
+            </div>
+        </div>
+
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;background-image:linear-gradient(135deg,rgba(255,107,43,0.08),transparent);">
+            <div style="font-family:'Bebas Neue';font-size:1.4rem;letter-spacing:1.5px;margin-bottom:8px;">🎉 PLAN YOUR VISIT TODAY</div>
+            <p style="color:var(--muted);font-size:0.88rem;line-height:1.7;margin-bottom:20px;">Choose from 10+ amazing rides across thrill, water, kids and family categories. Book your tickets now and enjoy a seamless park experience!</p>
+            <button onclick="showTab('book')" style="padding:12px 28px;background:linear-gradient(135deg,var(--orange),#ff9e4f);border:none;border-radius:12px;color:white;font-family:'DM Sans';font-size:0.9rem;font-weight:600;cursor:pointer;">
+                Book Tickets →
+            </button>
+        </div>
+    </div>
+
+    <!-- BOOK TAB -->
+    <div class="tab-panel" id="tab-book">
+        <div class="page-header">
+            <div class="page-title">BOOK <span>TICKETS</span></div>
+            <div class="page-sub">Select your ticket type, rides, and payment method</div>
+        </div>
+
+        <div class="booking-form">
+            <!-- Step 1: Ticket Type -->
+            <div class="section-title">1 — Choose Ticket Type</div>
+            <div class="ticket-types">
+                <div class="ticket-card selected" onclick="selectTicket(this, 'Standard', 799)">
+                    <span class="ticket-badge badge-std">STANDARD</span>
+                    <div class="ticket-type" style="margin-top:12px">Standard</div>
+                    <div class="ticket-price">₹799<span> /person</span></div>
+                    <div class="ticket-perks">✔ All basic rides<br>✔ Park entry<br>✔ Free parking</div>
+                </div>
+                <div class="ticket-card" onclick="selectTicket(this, 'Premium', 1299)">
+                    <span class="ticket-badge badge-prem">POPULAR</span>
+                    <div class="ticket-type" style="margin-top:12px">Premium</div>
+                    <div class="ticket-price">₹1,299<span> /person</span></div>
+                    <div class="ticket-perks">✔ All rides included<br>✔ Locker access<br>✔ Priority queuing</div>
+                </div>
+                <div class="ticket-card" onclick="selectTicket(this, 'VIP', 1999)">
+                    <span class="ticket-badge badge-vip">VIP</span>
+                    <div class="ticket-type" style="margin-top:12px">VIP</div>
+                    <div class="ticket-price">₹1,999<span> /person</span></div>
+                    <div class="ticket-perks">✔ All rides + fast pass<br>✔ Complimentary lunch<br>✔ VIP lounge access</div>
+                </div>
+            </div>
+
+            <!-- Step 2: Select Rides -->
+            <div class="section-title">2 — Select Your Rides</div>
+            <div class="rides-grid" id="rides-selector">
+                <div style="color:var(--muted);font-size:0.85rem;">Loading rides...</div>
+            </div>
+
+            <!-- Step 3: Payment -->
+            <div class="section-title">3 — Payment Method</div>
+            <div class="payment-grid">
+                <div class="payment-option selected" onclick="selectPayment(this, 'Cash')"><span class="payment-option-icon">💵</span><span class="payment-option-label">Cash</span></div>
+                <div class="payment-option" onclick="selectPayment(this, 'Card')"><span class="payment-option-icon">💳</span><span class="payment-option-label">Card</span></div>
+                <div class="payment-option" onclick="selectPayment(this, 'UPI')"><span class="payment-option-icon">📱</span><span class="payment-option-label">UPI</span></div>
+                <div class="payment-option" onclick="selectPayment(this, 'NetBanking')"><span class="payment-option-icon">🏦</span><span class="payment-option-label">Net Banking</span></div>
+            </div>
+
+            <!-- Summary -->
+            <div class="summary-box">
+                <div class="summary-row"><span>Ticket Type</span><span id="sum-type">Standard</span></div>
+                <div class="summary-row"><span>Rides Selected</span><span id="sum-rides">0 rides</span></div>
+                <div class="summary-row"><span>Payment Mode</span><span id="sum-payment">Cash</span></div>
+                <div class="summary-row total"><span>Total Amount</span><span class="val" id="sum-total">₹799</span></div>
+            </div>
+
+            <button class="btn-book" onclick="confirmBooking()">🎟️ Confirm Booking</button>
+        </div>
+    </div>
+
+    <!-- RIDES TAB -->
+    <div class="tab-panel" id="tab-rides">
+        <div class="page-header">
+            <div class="page-title">EXPLORE <span>RIDES</span></div>
+            <div class="page-sub">10 amazing attractions across all categories</div>
+        </div>
+        <div class="rides-showcase" id="rides-showcase">
+            <div style="color:var(--muted)">Loading rides...</div>
+        </div>
+    </div>
+
+    <!-- HISTORY TAB -->
+    <div class="tab-panel" id="tab-history">
+        <div class="page-header">
+            <div class="page-title">MY <span>BOOKINGS</span></div>
+            <div class="page-sub">Your complete visit history</div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Booking ID</th>
+                        <th>Ticket Type</th>
+                        <th>Visit Date</th>
+                        <th>Amount</th>
+                        <th>Payment</th>
+                        <th>Booked On</th>
+                    </tr>
+                </thead>
+                <tbody id="history-tbody">
+                    <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:40px">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- CHATBOT FAB -->
+<button class="chat-fab" onclick="toggleChat()">
+    🤖
+    <span class="notif">1</span>
+</button>
+
+<!-- CHAT WINDOW -->
+<div class="chat-window" id="chat-window">
+    <div class="chat-header">
+        <div class="chat-avatar">🤖</div>
+        <div>
+            <div class="chat-name">WonderBot</div>
+            <div class="chat-status">● Online — AI Assistant</div>
+        </div>
+        <button class="chat-close" onclick="toggleChat()">✕</button>
+    </div>
+    <div class="chat-messages" id="chat-msgs"></div>
+    <div class="chat-suggestions">
+        <button class="chip-btn" onclick="sendChip('Show available rides')">🎢 Rides</button>
+        <button class="chip-btn" onclick="sendChip('Ticket prices')">🎟️ Prices</button>
+        <button class="chip-btn" onclick="sendChip('Park timings')">⏰ Timings</button>
+        <button class="chip-btn" onclick="sendChip('How to book?')">📅 Booking</button>
+    </div>
+    <div class="chat-input-row">
+        <input type="text" class="chat-input" id="chat-input" placeholder="Ask WonderBot anything..." onkeydown="if(event.key==='Enter')sendMsg()">
+        <button class="chat-send" onclick="sendMsg()">➤</button>
+    </div>
+</div>
+
+<!-- SUCCESS MODAL -->
+<div class="modal-overlay" id="success-modal">
+    <div class="modal">
+        <div class="modal-icon">🎉</div>
+        <div class="modal-title">BOOKING CONFIRMED!</div>
+        <div class="modal-text" id="modal-text">Your booking is confirmed. Have a thrilling time at Wonderla!</div>
+        <button class="modal-btn" onclick="closeModal()">Awesome! →</button>
+    </div>
+</div>
+
+<script>
+    const user = JSON.parse(sessionStorage.getItem('user') || '{}');
+    if (!user.VisitorID) window.location.href = '/';
+
+    // Set user info
+    document.getElementById('user-name').textContent = user.Name || 'Visitor';
+    document.getElementById('greeting-name').textContent = (user.Name || 'VISITOR').toUpperCase().split(' ')[0];
+    document.getElementById('user-avatar').textContent = (user.Name || 'V')[0].toUpperCase();
+
+    let selectedTicket = { type: 'Standard', price: 799 };
+    let selectedRides = [];
+    let selectedPayment = 'Cash';
+
+    // Tab navigation
+    function showTab(tab) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById('tab-' + tab).classList.add('active');
+        const idx = ['home','book','rides','history'].indexOf(tab);
+        document.querySelectorAll('.nav-item')[idx].classList.add('active');
+        if (tab === 'rides') loadRidesShowcase();
+        if (tab === 'history') loadHistory();
+        if (tab === 'book') loadRidesSelector();
+    }
+
+    // Load dashboard stats
+    async function loadStats() {
+        try {
+            const res = await fetch('/api/visitor/bookings/' + user.VisitorID);
+            const data = await res.json();
+            if (data.success) {
+                const bookings = data.data;
+                document.getElementById('stat-bookings').textContent = bookings.length;
+                const total = bookings.reduce((s, b) => s + parseFloat(b.Amount || 0), 0);
+                document.getElementById('stat-spent').textContent = '₹' + total.toLocaleString();
+            }
+        } catch {}
+    }
+    loadStats();
+
+    // Ticket selection
+    function selectTicket(el, type, price) {
+        document.querySelectorAll('.ticket-card').forEach(c => c.classList.remove('selected'));
+        el.classList.add('selected');
+        selectedTicket = { type, price };
+        updateSummary();
+    }
+
+    // Load rides for selector
+    async function loadRidesSelector() {
+        try {
+            const res = await fetch('/api/visitor/rides');
+            const data = await res.json();
+            const rideIcons = { Thrill: '🎢', Water: '🌊', Kids: '🎠', Family: '🎡' };
+            const grid = document.getElementById('rides-selector');
+            grid.innerHTML = data.data.map(r => `
+                <div class="ride-chip" onclick="toggleRide(this, ${r.RideID})" data-id="${r.RideID}">
+                    <div class="ride-chip-icon">${rideIcons[r.RideType] || '🎪'}</div>
+                    <div class="ride-chip-name">${r.RideName}</div>
+                    <div class="ride-chip-type">${r.RideType}</div>
+                    <div class="ride-chip-dur">${r.Duration} min</div>
+                </div>
+            `).join('');
+        } catch {}
+    }
+
+    function toggleRide(el, id) {
+        el.classList.toggle('selected');
+        if (el.classList.contains('selected')) selectedRides.push(id);
+        else selectedRides = selectedRides.filter(r => r !== id);
+        updateSummary();
+    }
+
+    function selectPayment(el, mode) {
+        document.querySelectorAll('.payment-option').forEach(o => o.classList.remove('selected'));
+        el.classList.add('selected');
+        selectedPayment = mode;
+        updateSummary();
+    }
+
+    function updateSummary() {
+        document.getElementById('sum-type').textContent = selectedTicket.type;
+        document.getElementById('sum-rides').textContent = selectedRides.length + ' ride' + (selectedRides.length !== 1 ? 's' : '');
+        document.getElementById('sum-payment').textContent = selectedPayment;
+        document.getElementById('sum-total').textContent = '₹' + selectedTicket.price.toLocaleString();
+    }
+
+    async function confirmBooking() {
+        const res = await fetch('/api/visitor/book', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                visitorId: user.VisitorID,
+                ticketType: selectedTicket.type,
+                paymentMode: selectedPayment,
+                selectedRides
+            })
+        });
+        const data = await res.json();
+        if (data.success) {
+            document.getElementById('modal-text').textContent =
+                `Booking #${data.bookingId} confirmed! Your ${selectedTicket.type} ticket is ready. Enjoy the rides! 🎉`;
+            document.getElementById('success-modal').classList.add('show');
+            loadStats();
+        } else alert('Booking failed: ' + data.message);
+    }
+
+    function closeModal() {
+        document.getElementById('success-modal').classList.remove('show');
+        showTab('history');
+    }
+
+    // Rides showcase
+    async function loadRidesShowcase() {
+        try {
+            const res = await fetch('/api/visitor/rides');
+            const data = await res.json();
+            const icons = { Thrill: '🎢', Water: '🌊', Kids: '🎠', Family: '🎡' };
+            const tagClass = { Thrill: 'tag-thrill', Water: 'tag-water', Kids: 'tag-kids', Family: 'tag-family' };
+            document.getElementById('rides-showcase').innerHTML = data.data.map(r => `
+                <div class="ride-card">
+                    <div class="ride-type-tag ${tagClass[r.RideType]}">${r.RideType}</div>
+                    <div class="ride-emoji">${icons[r.RideType] || '🎪'}</div>
+                    <div class="ride-name">${r.RideName}</div>
+                    <div class="ride-dur">⏱ ${r.Duration} minutes</div>
+                    <div class="ride-active"><span class="dot"></span> Active Today</div>
+                </div>
+            `).join('');
+        } catch {}
+    }
+
+    // Booking history
+    async function loadHistory() {
+        try {
+            const res = await fetch('/api/visitor/bookings/' + user.VisitorID);
+            const data = await res.json();
+            const tbody = document.getElementById('history-tbody');
+            if (!data.data || data.data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:40px">No bookings yet. Book your first ticket! 🎟️</td></tr>';
+                return;
+            }
+            const typeClass = { Standard: 'type-standard', Premium: 'type-premium', VIP: 'type-vip' };
+            tbody.innerHTML = data.data.map(b => `
+                <tr>
+                    <td>#${b.BookingID}</td>
+                    <td><span class="badge-type ${typeClass[b.TicketType]}">${b.TicketType}</span></td>
+                    <td>${new Date(b.VisitDate).toLocaleDateString('en-IN')}</td>
+                    <td style="color:var(--orange);font-weight:600">₹${parseFloat(b.Amount).toLocaleString()}</td>
+                    <td>${b.PaymentMode || '—'}</td>
+                    <td style="color:var(--muted)">${new Date(b.BookingDate).toLocaleDateString('en-IN')}</td>
+                </tr>
+            `).join('');
+        } catch {}
+    }
+
+    // CHATBOT
+    let chatOpen = false;
+    let greeted = false;
+
+    function toggleChat() {
+        chatOpen = !chatOpen;
+        document.getElementById('chat-window').classList.toggle('open', chatOpen);
+        document.querySelector('.chat-fab .notif').style.display = 'none';
+        if (chatOpen && !greeted) {
+            greeted = true;
+            setTimeout(() => addBotMsg(`Hey ${user.Name?.split(' ')[0] || 'there'}! 👋 I'm WonderBot, your Wonderla assistant!\n\nAsk me about rides, ticket prices, timings, or anything about the park! 🎢`), 400);
+        }
+    }
+
+    function addBotMsg(text) {
+        const msgs = document.getElementById('chat-msgs');
+        const time = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        const div = document.createElement('div');
+        div.className = 'msg msg-bot';
+        div.innerHTML = `<div class="msg-bubble">${text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>')}</div><div class="msg-time">${time}</div>`;
+        msgs.appendChild(div);
+        msgs.scrollTop = msgs.scrollHeight;
+    }
+
+    function addUserMsg(text) {
+        const msgs = document.getElementById('chat-msgs');
+        const time = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        const div = document.createElement('div');
+        div.className = 'msg msg-user';
+        div.innerHTML = `<div class="msg-bubble">${text}</div><div class="msg-time">${time}</div>`;
+        msgs.appendChild(div);
+        msgs.scrollTop = msgs.scrollHeight;
+    }
+
+    function showTyping() {
+        const msgs = document.getElementById('chat-msgs');
+        const div = document.createElement('div');
+        div.className = 'msg msg-bot'; div.id = 'typing-indicator';
+        div.innerHTML = '<div class="msg-bubble typing"><span></span><span></span><span></span></div>';
+        msgs.appendChild(div);
+        msgs.scrollTop = msgs.scrollHeight;
+    }
+
+    function hideTyping() { document.getElementById('typing-indicator')?.remove(); }
+
+    async function sendMsg() {
+        const input = document.getElementById('chat-input');
+        const text = input.value.trim();
+        if (!text) return;
+        input.value = '';
+        addUserMsg(text);
+        showTyping();
+        try {
+            const res = await fetch('/api/chatbot/message', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text })
+            });
+            const data = await res.json();
+            hideTyping();
+            addBotMsg(data.reply || 'Sorry, I couldn\'t process that.');
+        } catch {
+            hideTyping();
+            addBotMsg('Oops! I\'m having trouble connecting. Please try again. 😅');
+        }
+    }
+
+    function sendChip(text) {
+        document.getElementById('chat-input').value = text;
+        sendMsg();
+    }
+
+    function logout() {
+        sessionStorage.clear();
+        fetch('/api/auth/logout', { method: 'POST' });
+        window.location.href = '/';
+    }
+
+    // Init
+    loadRidesSelector();
+    updateSummary();
+</script>
+</body>
+</html>

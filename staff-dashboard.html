@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Dashboard — Wonderla</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #060810;
+            --surface: #0d0f1a;
+            --surface2: #13162a;
+            --border: rgba(255,255,255,0.07);
+            --teal: #00D4B4;
+            --teal-glow: rgba(0,212,180,0.2);
+            --blue: #3B82F6;
+            --purple: #8B5CF6;
+            --orange: #FF6B2B;
+            --text: #e8eaf0;
+            --muted: rgba(232,234,240,0.4);
+        }
+        body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+
+        .sidebar {
+            position: fixed; left: 0; top: 0; bottom: 0; width: 260px;
+            background: var(--surface); border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; z-index: 100;
+        }
+        .sidebar-logo {
+            padding: 28px 24px 20px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; gap: 12px;
+        }
+        .sidebar-logo-icon { width: 40px; height: 40px; background: linear-gradient(135deg, var(--teal), var(--blue)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; box-shadow: 0 4px 20px var(--teal-glow); }
+        .sidebar-logo-text { font-family: 'Bebas Neue'; font-size: 1.4rem; letter-spacing: 2px; }
+        .sidebar-logo-sub { font-size: 0.65rem; color: var(--muted); letter-spacing: 2px; }
+
+        .sidebar-user { padding: 20px 24px; border-bottom: 1px solid var(--border); }
+        .user-avatar { width: 48px; height: 48px; background: linear-gradient(135deg, var(--teal), var(--blue)); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; font-weight: 700; margin-bottom: 10px; }
+        .user-name { font-size: 0.95rem; font-weight: 600; }
+        .user-id { font-size: 0.75rem; color: var(--muted); margin-top: 2px; font-family: monospace; }
+        .user-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; background: rgba(0,212,180,0.1); border-radius: 20px; font-size: 0.65rem; color: var(--teal); margin-top: 6px; border: 1px solid rgba(0,212,180,0.2); }
+
+        .sidebar-nav { flex: 1; padding: 16px 12px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 10px; color: var(--muted); font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: all 0.2s; margin-bottom: 4px; }
+        .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+        .nav-item.active { background: rgba(0,212,180,0.1); color: var(--teal); }
+        .nav-icon { font-size: 1.1rem; width: 24px; text-align: center; }
+
+        .sidebar-footer { padding: 16px 12px; border-top: 1px solid var(--border); }
+        .btn-logout { width: 100%; padding: 11px; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); color: var(--muted); font-family: 'DM Sans'; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-logout:hover { border-color: rgba(255,80,80,0.3); color: #ff8080; background: rgba(255,80,80,0.05); }
+
+        .main { margin-left: 260px; padding: 40px; min-height: 100vh; }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        .page-header { margin-bottom: 36px; }
+        .page-title { font-family: 'Bebas Neue'; font-size: 2.8rem; letter-spacing: 2px; }
+        .page-title span { color: var(--teal); }
+        .page-sub { color: var(--muted); font-size: 0.9rem; margin-top: 6px; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-bottom: 36px; }
+        .stat-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 16px; padding: 24px 20px; position: relative; overflow: hidden;
+        }
+        .stat-card::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+        .stat-card.teal::after { background: linear-gradient(90deg, var(--teal), var(--blue)); }
+        .stat-card.orange::after { background: linear-gradient(90deg, var(--orange), #ff9e4f); }
+        .stat-card.purple::after { background: linear-gradient(90deg, var(--purple), #a78bfa); }
+        .stat-card.blue::after { background: linear-gradient(90deg, var(--blue), #60a5fa); }
+        .stat-icon { font-size: 1.8rem; margin-bottom: 12px; }
+        .stat-value { font-family: 'Bebas Neue'; font-size: 2.4rem; color: var(--teal); line-height: 1; }
+        .stat-card.orange .stat-value { color: var(--orange); }
+        .stat-card.purple .stat-value { color: var(--purple); }
+        .stat-card.blue .stat-value { color: var(--blue); }
+        .stat-label { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+        /* Rides management */
+        .rides-management { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+        .ride-manage-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 16px; padding: 22px; position: relative;
+        }
+        .ride-manage-card.inactive { opacity: 0.55; }
+        .ride-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+        .ride-title { font-family: 'Bebas Neue'; font-size: 1.2rem; letter-spacing: 1px; }
+        .ride-type-badge { padding: 3px 8px; border-radius: 6px; font-size: 0.65rem; font-weight: 700; letter-spacing: 1px; }
+        .badge-thrill { background: rgba(239,68,68,0.15); color: #f87171; }
+        .badge-water { background: rgba(59,130,246,0.15); color: #60a5fa; }
+        .badge-kids { background: rgba(250,204,21,0.15); color: #fbbf24; }
+        .badge-family { background: rgba(0,212,180,0.15); color: var(--teal); }
+        .ride-dur { font-size: 0.8rem; color: var(--muted); margin-bottom: 16px; }
+        .toggle-row { display: flex; align-items: center; justify-content: space-between; }
+        .status-text { font-size: 0.8rem; font-weight: 500; }
+        .status-active { color: #4ade80; }
+        .status-inactive { color: #f87171; }
+
+        .toggle-switch { position: relative; width: 44px; height: 24px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider { position: absolute; cursor: pointer; inset: 0; background: rgba(255,255,255,0.1); border-radius: 24px; transition: 0.3s; border: 1px solid var(--border); }
+        .toggle-slider::before { content: ''; position: absolute; width: 18px; height: 18px; left: 2px; bottom: 2px; background: var(--muted); border-radius: 50%; transition: 0.3s; }
+        input:checked + .toggle-slider { background: rgba(74,222,128,0.2); border-color: rgba(74,222,128,0.4); }
+        input:checked + .toggle-slider::before { transform: translateX(20px); background: #4ade80; }
+
+        /* Staff table */
+        .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        thead { background: var(--surface2); }
+        th { padding: 14px 20px; text-align: left; font-size: 0.75rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+        td { padding: 14px 20px; font-size: 0.88rem; border-top: 1px solid var(--border); }
+        tr:hover td { background: rgba(255,255,255,0.02); }
+        .role-chip { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 0.7rem; font-weight: 600; }
+        .role-Manager { background: rgba(139,92,246,0.1); color: var(--purple); }
+        .role-Operator { background: rgba(0,212,180,0.1); color: var(--teal); }
+        .role-Technician { background: rgba(59,130,246,0.1); color: var(--blue); }
+        .role-Security { background: rgba(255,107,43,0.1); color: var(--orange); }
+
+        /* Quick actions */
+        .quick-actions { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; margin-bottom: 30px; }
+        .action-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 14px; padding: 20px;
+            cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; gap: 14px;
+        }
+        .action-card:hover { border-color: rgba(0,212,180,0.3); transform: translateY(-2px); }
+        .action-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; }
+        .action-icon.teal { background: rgba(0,212,180,0.1); }
+        .action-icon.orange { background: rgba(255,107,43,0.1); }
+        .action-icon.purple { background: rgba(139,92,246,0.1); }
+        .action-label { font-size: 0.88rem; font-weight: 600; }
+        .action-desc { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+        /* Chat (same as visitor) */
+        .chat-fab { position: fixed; bottom: 28px; right: 28px; z-index: 500; width: 60px; height: 60px; background: linear-gradient(135deg, var(--teal), var(--blue)); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; cursor: pointer; box-shadow: 0 8px 30px var(--teal-glow); transition: all 0.3s; border: none; }
+        .chat-fab:hover { transform: scale(1.1); }
+        .chat-window { display: none; position: fixed; bottom: 100px; right: 28px; z-index: 499; width: 370px; height: 520px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,0.5); animation: slideUp 0.3s ease; }
+        .chat-window.open { display: flex; }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .chat-header { padding: 16px 20px; border-bottom: 1px solid var(--border); background: linear-gradient(135deg,rgba(0,212,180,0.08),rgba(59,130,246,0.04)); display: flex; align-items: center; gap: 12px; }
+        .chat-avatar { width: 36px; height: 36px; background: linear-gradient(135deg, var(--teal), var(--blue)); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+        .chat-name { font-weight: 600; font-size: 0.9rem; }
+        .chat-status { font-size: 0.7rem; color: #4ade80; }
+        .chat-close { margin-left: auto; cursor: pointer; opacity: 0.5; font-size: 1.2rem; background: none; border: none; color: var(--text); }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+        .chat-messages::-webkit-scrollbar { width: 4px; }
+        .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        .msg { max-width: 85%; }
+        .msg-bot { align-self: flex-start; }
+        .msg-user { align-self: flex-end; }
+        .msg-bubble { padding: 10px 14px; border-radius: 14px; font-size: 0.85rem; line-height: 1.5; white-space: pre-wrap; }
+        .msg-bot .msg-bubble { background: var(--surface2); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+        .msg-user .msg-bubble { background: linear-gradient(135deg, var(--teal), var(--blue)); color: white; border-bottom-right-radius: 4px; }
+        .msg-time { font-size: 0.65rem; color: var(--muted); margin-top: 4px; padding: 0 4px; }
+        .msg-user .msg-time { text-align: right; }
+        .typing { display: flex; gap: 4px; padding: 10px 14px; }
+        .typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); animation: bounce 1.2s infinite; }
+        .typing span:nth-child(2) { animation-delay: 0.2s; }
+        .typing span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bounce { 0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)} }
+        .chat-suggestions { padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 6px; border-top: 1px solid var(--border); }
+        .chip-btn { padding: 5px 12px; border-radius: 20px; background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-family: 'DM Sans'; font-size: 0.72rem; cursor: pointer; transition: all 0.2s; }
+        .chip-btn:hover { border-color: var(--teal); color: var(--teal); }
+        .chat-input-row { padding: 12px; display: flex; gap: 8px; border-top: 1px solid var(--border); }
+        .chat-input { flex: 1; padding: 10px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'DM Sans'; font-size: 0.85rem; outline: none; transition: border-color 0.2s; }
+        .chat-input:focus { border-color: var(--teal); }
+        .chat-send { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, var(--teal), var(--blue)); border: none; cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="sidebar-logo">
+        <div class="sidebar-logo-icon">⚙️</div>
+        <div>
+            <div class="sidebar-logo-text">WONDERLA</div>
+            <div class="sidebar-logo-sub">STAFF PORTAL</div>
+        </div>
+    </div>
+    <div class="sidebar-user">
+        <div class="user-avatar" id="user-avatar">👷</div>
+        <div class="user-name" id="user-name">Loading...</div>
+        <div class="user-id" id="user-id">—</div>
+        <div class="user-badge" id="user-badge">⚙️ Staff</div>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-item active" onclick="showTab('home')"><span class="nav-icon">🏠</span> Dashboard</div>
+        <div class="nav-item" onclick="showTab('rides')"><span class="nav-icon">🎢</span> My Rides</div>
+        <div class="nav-item" onclick="showTab('manage')"><span class="nav-icon">⚙️</span> Manage Rides</div>
+        <div class="nav-item" onclick="showTab('team')"><span class="nav-icon">👷</span> Team</div>
+    </nav>
+    <div class="sidebar-footer">
+        <button class="btn-logout" onclick="logout()">🚪 Sign Out</button>
+    </div>
+</div>
+
+<div class="main">
+
+    <!-- HOME -->
+    <div class="tab-panel active" id="tab-home">
+        <div class="page-header">
+            <div class="page-title">STAFF <span>DASHBOARD</span></div>
+            <div class="page-sub">Welcome back! Here's today's park overview.</div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card teal">
+                <div class="stat-icon">👥</div>
+                <div class="stat-value" id="stat-visitors">—</div>
+                <div class="stat-label">Total Registered Visitors</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="stat-icon">🎟️</div>
+                <div class="stat-value" id="stat-bookings">—</div>
+                <div class="stat-label">Today's Bookings</div>
+            </div>
+            <div class="stat-card purple">
+                <div class="stat-icon">💰</div>
+                <div class="stat-value" id="stat-revenue">—</div>
+                <div class="stat-label">Today's Revenue</div>
+            </div>
+            <div class="stat-card blue">
+                <div class="stat-icon">🎢</div>
+                <div class="stat-value" id="stat-rides">—</div>
+                <div class="stat-label">Active Rides</div>
+            </div>
+        </div>
+
+        <div class="section-label" style="font-family:'Bebas Neue';font-size:1.4rem;letter-spacing:1.5px;margin-bottom:16px;">QUICK ACTIONS</div>
+        <div class="quick-actions">
+            <div class="action-card" onclick="showTab('rides')">
+                <div class="action-icon teal">🎢</div>
+                <div><div class="action-label">My Ride Assignments</div><div class="action-desc">View rides you operate</div></div>
+            </div>
+            <div class="action-card" onclick="showTab('manage')">
+                <div class="action-icon orange">⚙️</div>
+                <div><div class="action-label">Manage All Rides</div><div class="action-desc">Toggle ride status</div></div>
+            </div>
+            <div class="action-card" onclick="showTab('team')">
+                <div class="action-icon purple">👷</div>
+                <div><div class="action-label">Team Directory</div><div class="action-desc">View all staff members</div></div>
+            </div>
+        </div>
+
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;background-image:linear-gradient(135deg,rgba(0,212,180,0.06),transparent);">
+            <div style="font-family:'Bebas Neue';font-size:1.3rem;letter-spacing:1.5px;margin-bottom:8px;color:var(--teal)">⏰ TODAY'S SHIFT REMINDER</div>
+            <p style="color:var(--muted);font-size:0.88rem;line-height:1.7">Park is open from <strong style="color:var(--text)">11:00 AM to 6:00 PM</strong>. Please ensure your assigned rides are inspected and operational before opening. Report any issues to the manager immediately.</p>
+        </div>
+    </div>
+
+    <!-- MY RIDES -->
+    <div class="tab-panel" id="tab-rides">
+        <div class="page-header">
+            <div class="page-title">MY <span>RIDES</span></div>
+            <div class="page-sub">Rides assigned to you for operation</div>
+        </div>
+        <div class="rides-management" id="my-rides-grid">
+            <div style="color:var(--muted)">Loading your rides...</div>
+        </div>
+    </div>
+
+    <!-- MANAGE ALL RIDES -->
+    <div class="tab-panel" id="tab-manage">
+        <div class="page-header">
+            <div class="page-title">MANAGE <span>RIDES</span></div>
+            <div class="page-sub">Toggle ride operational status</div>
+        </div>
+        <div class="rides-management" id="all-rides-grid">
+            <div style="color:var(--muted)">Loading rides...</div>
+        </div>
+    </div>
+
+    <!-- TEAM -->
+    <div class="tab-panel" id="tab-team">
+        <div class="page-header">
+            <div class="page-title">TEAM <span>DIRECTORY</span></div>
+            <div class="page-sub">All Wonderla staff members</div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Staff ID</th>
+                        <th>Name</th>
+                        <th>Role</th>
+                        <th>Salary</th>
+                    </tr>
+                </thead>
+                <tbody id="staff-tbody">
+                    <tr><td colspan="4" style="text-align:center;color:var(--muted);padding:40px">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<!-- CHATBOT -->
+<button class="chat-fab" onclick="toggleChat()">🤖</button>
+
+<div class="chat-window" id="chat-window">
+    <div class="chat-header">
+        <div class="chat-avatar">🤖</div>
+        <div>
+            <div class="chat-name">WonderBot</div>
+            <div class="chat-status">● Online — AI Assistant</div>
+        </div>
+        <button class="chat-close" onclick="toggleChat()">✕</button>
+    </div>
+    <div class="chat-messages" id="chat-msgs"></div>
+    <div class="chat-suggestions">
+        <button class="chip-btn" onclick="sendChip('Show available rides')">🎢 Rides</button>
+        <button class="chip-btn" onclick="sendChip('Park timings')">⏰ Timings</button>
+        <button class="chip-btn" onclick="sendChip('Ticket prices')">🎟️ Prices</button>
+        <button class="chip-btn" onclick="sendChip('Safety guidelines')">⚠️ Safety</button>
+    </div>
+    <div class="chat-input-row">
+        <input type="text" class="chat-input" id="chat-input" placeholder="Ask WonderBot..." onkeydown="if(event.key==='Enter')sendMsg()">
+        <button class="chat-send" onclick="sendMsg()">➤</button>
+    </div>
+</div>
+
+<script>
+    const user = JSON.parse(sessionStorage.getItem('user') || '{}');
+    if (!user.StaffID) window.location.href = '/';
+
+    document.getElementById('user-name').textContent = user.Name || 'Staff';
+    document.getElementById('user-id').textContent = user.StaffID;
+    document.getElementById('user-badge').textContent = '⚙️ ' + (user.Role || 'Staff');
+    document.getElementById('user-avatar').textContent = (user.Name || 'S')[0].toUpperCase();
+
+    const rideIcons = { Thrill: '🎢', Water: '🌊', Kids: '🎠', Family: '🎡' };
+    const badgeClass = { Thrill: 'badge-thrill', Water: 'badge-water', Kids: 'badge-kids', Family: 'badge-family' };
+
+    function showTab(tab) {
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.getElementById('tab-' + tab).classList.add('active');
+        const idx = ['home','rides','manage','team'].indexOf(tab);
+        document.querySelectorAll('.nav-item')[idx].classList.add('active');
+        if (tab === 'rides') loadMyRides();
+        if (tab === 'manage') loadAllRides();
+        if (tab === 'team') loadTeam();
+    }
+
+    async function loadStats() {
+        try {
+            const res = await fetch('/api/staff/stats');
+            const data = await res.json();
+            if (data.success) {
+                const s = data.data;
+                document.getElementById('stat-visitors').textContent = s.totalVisitors;
+                document.getElementById('stat-bookings').textContent = s.todayBookings;
+                document.getElementById('stat-revenue').textContent = '₹' + parseFloat(s.todayRevenue).toLocaleString();
+                document.getElementById('stat-rides').textContent = s.activeRides;
+            }
+        } catch {}
+    }
+    loadStats();
+
+    async function loadMyRides() {
+        try {
+            const res = await fetch('/api/staff/rides/' + user.StaffID);
+            const data = await res.json();
+            const grid = document.getElementById('my-rides-grid');
+            if (!data.data || data.data.length === 0) {
+                grid.innerHTML = '<p style="color:var(--muted)">No rides assigned to you yet.</p>';
+                return;
+            }
+            grid.innerHTML = data.data.map(r => `
+                <div class="ride-manage-card ${r.IsActive ? '' : 'inactive'}">
+                    <div class="ride-header">
+                        <div>
+                            <div style="font-size:2rem;margin-bottom:6px">${rideIcons[r.RideType]||'🎪'}</div>
+                            <div class="ride-title">${r.RideName}</div>
+                        </div>
+                        <span class="ride-type-badge ${badgeClass[r.RideType]}">${r.RideType}</span>
+                    </div>
+                    <div class="ride-dur">⏱ ${r.Duration} minutes per run</div>
+                    <div class="toggle-row">
+                        <span class="status-text ${r.IsActive ? 'status-active' : 'status-inactive'}">${r.IsActive ? '● Operational' : '● Offline'}</span>
+                    </div>
+                </div>
+            `).join('');
+        } catch {}
+    }
+
+    async function loadAllRides() {
+        try {
+            const res = await fetch('/api/visitor/rides');
+            const data = await res.json();
+            const grid = document.getElementById('all-rides-grid');
+            grid.innerHTML = data.data.map(r => `
+                <div class="ride-manage-card ${r.IsActive ? '' : 'inactive'}" id="rcard-${r.RideID}">
+                    <div class="ride-header">
+                        <div>
+                            <div style="font-size:2rem;margin-bottom:6px">${rideIcons[r.RideType]||'🎪'}</div>
+                            <div class="ride-title">${r.RideName}</div>
+                        </div>
+                        <span class="ride-type-badge ${badgeClass[r.RideType]}">${r.RideType}</span>
+                    </div>
+                    <div class="ride-dur">⏱ ${r.Duration} minutes</div>
+                    <div class="toggle-row">
+                        <span class="status-text ${r.IsActive ? 'status-active' : 'status-inactive'}" id="status-${r.RideID}">${r.IsActive ? '● Active' : '● Inactive'}</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" ${r.IsActive ? 'checked' : ''} onchange="toggleRide(${r.RideID}, this.checked)">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                </div>
+            `).join('');
+        } catch {}
+    }
+
+    async function toggleRide(id, active) {
+        await fetch('/api/staff/ride/' + id + '/status', {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ isActive: active })
+        });
+        const card = document.getElementById('rcard-' + id);
+        const status = document.getElementById('status-' + id);
+        card.classList.toggle('inactive', !active);
+        status.className = 'status-text ' + (active ? 'status-active' : 'status-inactive');
+        status.textContent = active ? '● Active' : '● Inactive';
+    }
+
+    async function loadTeam() {
+        try {
+            const res = await fetch('/api/staff/all');
+            const data = await res.json();
+            document.getElementById('staff-tbody').innerHTML = data.data.map(s => `
+                <tr>
+                    <td style="font-family:monospace;color:var(--teal)">${s.StaffID}</td>
+                    <td style="font-weight:500">${s.Name}</td>
+                    <td><span class="role-chip role-${s.Role}">${s.Role}</span></td>
+                    <td style="color:var(--muted)">₹${parseFloat(s.Salary).toLocaleString()}</td>
+                </tr>
+            `).join('');
+        } catch {}
+    }
+
+    // Chatbot
+    let chatOpen = false, greeted = false;
+    function toggleChat() {
+        chatOpen = !chatOpen;
+        document.getElementById('chat-window').classList.toggle('open', chatOpen);
+        if (chatOpen && !greeted) {
+            greeted = true;
+            setTimeout(() => addBotMsg(`Hello ${user.Name?.split(' ')[0] || 'there'}! 👋 I'm WonderBot.\n\nAs a staff member, I can help with park info, ride details, safety guidelines, and more! 🎢`), 400);
+        }
+    }
+    function addBotMsg(text) {
+        const msgs = document.getElementById('chat-msgs');
+        const time = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        const div = document.createElement('div');
+        div.className = 'msg msg-bot';
+        div.innerHTML = `<div class="msg-bubble">${text.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>')}</div><div class="msg-time">${time}</div>`;
+        msgs.appendChild(div);
+        msgs.scrollTop = msgs.scrollHeight;
+    }
+    function addUserMsg(text) {
+        const msgs = document.getElementById('chat-msgs');
+        const time = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        const div = document.createElement('div');
+        div.className = 'msg msg-user';
+        div.innerHTML = `<div class="msg-bubble">${text}</div><div class="msg-time">${time}</div>`;
+        msgs.appendChild(div);
+        msgs.scrollTop = msgs.scrollHeight;
+    }
+    function showTyping() {
+        const msgs = document.getElementById('chat-msgs');
+        const div = document.createElement('div');
+        div.className = 'msg msg-bot'; div.id = 'typing-indicator';
+        div.innerHTML = '<div class="msg-bubble typing"><span></span><span></span><span></span></div>';
+        msgs.appendChild(div);
+        msgs.scrollTop = msgs.scrollHeight;
+    }
+    function hideTyping() { document.getElementById('typing-indicator')?.remove(); }
+    async function sendMsg() {
+        const input = document.getElementById('chat-input');
+        const text = input.value.trim();
+        if (!text) return;
+        input.value = '';
+        addUserMsg(text);
+        showTyping();
+        try {
+            const res = await fetch('/api/chatbot/message', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text }) });
+            const data = await res.json();
+            hideTyping();
+            addBotMsg(data.reply || 'Sorry, I couldn\'t process that.');
+        } catch {
+            hideTyping();
+            addBotMsg('Oops! Connection issue. Try again. 😅');
+        }
+    }
+    function sendChip(text) { document.getElementById('chat-input').value = text; sendMsg(); }
+    function logout() { sessionStorage.clear(); fetch('/api/auth/logout', { method: 'POST' }); window.location.href = '/'; }
+</script>
+</body>
+</html>
