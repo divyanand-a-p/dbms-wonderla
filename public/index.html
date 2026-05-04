@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wonderla — Park Management System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #0a0a0f;
+            --card: #111118;
+            --border: rgba(255,255,255,0.06);
+            --orange: #FF6B2B;
+            --orange-glow: rgba(255,107,43,0.3);
+            --teal: #00D4B4;
+            --teal-glow: rgba(0,212,180,0.2);
+            --text: #f0ede8;
+            --muted: rgba(240,237,232,0.45);
+            --input-bg: rgba(255,255,255,0.04);
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'DM Sans', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated background */
+        .bg-canvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .bg-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            animation: drift 20s ease-in-out infinite;
+        }
+        .orb1 { width: 600px; height: 600px; background: var(--orange-glow); top: -20%; left: -10%; animation-delay: 0s; }
+        .orb2 { width: 400px; height: 400px; background: var(--teal-glow); bottom: -10%; right: -5%; animation-delay: -7s; }
+        .orb3 { width: 300px; height: 300px; background: rgba(255,107,43,0.12); top: 40%; left: 40%; animation-delay: -13s; }
+
+        @keyframes drift {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -20px) scale(1.05); }
+            66% { transform: translate(-20px, 30px) scale(0.95); }
+        }
+
+        /* Floating ride icons */
+        .floaters { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+        .floater {
+            position: absolute;
+            font-size: 1.8rem;
+            opacity: 0.06;
+            animation: floatUp linear infinite;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.06; }
+            90% { opacity: 0.06; }
+            100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* Main layout */
+        .page {
+            position: relative;
+            z-index: 2;
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        /* Left panel */
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 80px 60px;
+            position: relative;
+        }
+        .logo-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 60px;
+        }
+        .logo-icon {
+            width: 52px; height: 52px;
+            background: linear-gradient(135deg, var(--orange), #ff9e4f);
+            border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem;
+            box-shadow: 0 0 30px var(--orange-glow);
+        }
+        .logo-text { font-family: 'Bebas Neue'; font-size: 1.8rem; letter-spacing: 2px; }
+        .logo-sub { font-size: 0.7rem; color: var(--muted); letter-spacing: 3px; text-transform: uppercase; margin-top: 2px; }
+
+        .hero-eyebrow {
+            font-size: 0.7rem; letter-spacing: 4px; text-transform: uppercase;
+            color: var(--teal); font-weight: 500; margin-bottom: 20px;
+        }
+        .hero-title {
+            font-family: 'Bebas Neue';
+            font-size: clamp(4rem, 7vw, 6.5rem);
+            line-height: 0.9;
+            letter-spacing: 2px;
+            margin-bottom: 24px;
+        }
+        .hero-title span { color: var(--orange); }
+        .hero-desc {
+            font-size: 1rem;
+            color: var(--muted);
+            line-height: 1.7;
+            max-width: 380px;
+            margin-bottom: 50px;
+        }
+
+        .stats-row {
+            display: flex; gap: 40px;
+        }
+        .stat { }
+        .stat-num {
+            font-family: 'Bebas Neue';
+            font-size: 2.4rem;
+            color: var(--orange);
+            line-height: 1;
+        }
+        .stat-label { font-size: 0.75rem; color: var(--muted); letter-spacing: 1px; margin-top: 4px; }
+
+        /* Right panel */
+        .right-panel {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            position: relative;
+        }
+
+        .login-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 28px;
+            padding: 48px;
+            width: 100%;
+            max-width: 440px;
+            position: relative;
+            overflow: hidden;
+        }
+        .login-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 50%; transform: translateX(-50%);
+            width: 200px; height: 1px;
+            background: linear-gradient(90deg, transparent, var(--orange), transparent);
+        }
+
+        .card-title {
+            font-family: 'Bebas Neue';
+            font-size: 2rem;
+            letter-spacing: 2px;
+            margin-bottom: 6px;
+        }
+        .card-sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 36px; }
+
+        /* Role tabs */
+        .role-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 14px;
+            padding: 6px;
+            margin-bottom: 32px;
+            border: 1px solid var(--border);
+        }
+        .role-tab {
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            font-family: 'DM Sans';
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.25s;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .role-tab.active {
+            background: linear-gradient(135deg, var(--orange), #ff9e4f);
+            color: white;
+            box-shadow: 0 4px 20px var(--orange-glow);
+        }
+        .role-tab:hover:not(.active) { background: rgba(255,255,255,0.05); color: var(--text); }
+
+        /* Form */
+        .form-group { margin-bottom: 20px; }
+        .form-label {
+            display: block; font-size: 0.75rem; letter-spacing: 1px;
+            text-transform: uppercase; color: var(--muted); margin-bottom: 8px; font-weight: 500;
+        }
+        .form-input {
+            width: 100%; padding: 14px 18px;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text);
+            font-family: 'DM Sans';
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.25s;
+        }
+        .form-input:focus {
+            border-color: var(--orange);
+            box-shadow: 0 0 0 3px var(--orange-glow);
+            background: rgba(255,107,43,0.04);
+        }
+        .form-input::placeholder { color: rgba(240,237,232,0.2); }
+
+        .form-hint { font-size: 0.75rem; color: var(--muted); margin-top: 6px; }
+
+        .btn-login {
+            width: 100%; padding: 15px;
+            background: linear-gradient(135deg, var(--orange) 0%, #ff9e4f 100%);
+            border: none; border-radius: 12px;
+            color: white; font-family: 'DM Sans';
+            font-size: 1rem; font-weight: 600;
+            cursor: pointer; margin-top: 8px;
+            position: relative; overflow: hidden;
+            transition: all 0.3s;
+            letter-spacing: 0.5px;
+        }
+        .btn-login::before {
+            content: '';
+            position: absolute; inset: 0;
+            background: rgba(255,255,255,0.1);
+            transform: translateX(-100%);
+            transition: transform 0.5s;
+        }
+        .btn-login:hover::before { transform: translateX(100%); }
+        .btn-login:hover { box-shadow: 0 8px 30px var(--orange-glow); transform: translateY(-1px); }
+        .btn-login:active { transform: translateY(0); }
+
+        .error-msg {
+            background: rgba(255,60,60,0.1);
+            border: 1px solid rgba(255,60,60,0.3);
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 0.85rem;
+            color: #ff8080;
+            margin-top: 12px;
+            display: none;
+        }
+
+        /* Demo credentials */
+        .demo-section {
+            margin-top: 28px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+        .demo-title { font-size: 0.7rem; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+        .demo-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .demo-chip {
+            padding: 6px 12px;
+            background: rgba(0,212,180,0.06);
+            border: 1px solid rgba(0,212,180,0.15);
+            border-radius: 8px;
+            font-size: 0.75rem;
+            color: var(--teal);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'DM Sans';
+        }
+        .demo-chip:hover {
+            background: rgba(0,212,180,0.12);
+            border-color: rgba(0,212,180,0.3);
+        }
+
+        /* Loading state */
+        .btn-login.loading { pointer-events: none; }
+        .btn-login.loading::after {
+            content: '';
+            position: absolute; right: 20px; top: 50%;
+            transform: translateY(-50%);
+            width: 16px; height: 16px;
+            border: 2px solid rgba(255,255,255,0.4);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: translateY(-50%) rotate(360deg); } }
+
+        @media (max-width: 768px) {
+            .page { grid-template-columns: 1fr; }
+            .left-panel { display: none; }
+            .right-panel { padding: 20px; min-height: 100vh; }
+            .login-card { padding: 32px 24px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-canvas">
+    <div class="bg-orb orb1"></div>
+    <div class="bg-orb orb2"></div>
+    <div class="bg-orb orb3"></div>
+</div>
+
+<div class="floaters" id="floaters"></div>
+
+<div class="page">
+    <!-- LEFT PANEL -->
+    <div class="left-panel">
+        <div class="logo-row">
+            <div class="logo-icon">🎢</div>
+            <div>
+                <div class="logo-text">WONDERLA</div>
+                <div class="logo-sub">Park Management System</div>
+            </div>
+        </div>
+
+        <div class="hero-eyebrow">✦ Where Thrills Meet Technology</div>
+        <div class="hero-title">
+            UNLIMITED<br>
+            <span>FUN</span><br>
+            AWAITS
+        </div>
+        <p class="hero-desc">
+            Book rides, manage bookings, and experience the joy of seamless park operations — all from one intelligent platform.
+        </p>
+
+        <div class="stats-row">
+            <div class="stat">
+                <div class="stat-num">40+</div>
+                <div class="stat-label">Thrilling Rides</div>
+            </div>
+            <div class="stat">
+                <div class="stat-num">1M+</div>
+                <div class="stat-label">Happy Visitors</div>
+            </div>
+            <div class="stat">
+                <div class="stat-num">3</div>
+                <div class="stat-label">Park Locations</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel">
+        <div class="login-card">
+            <div class="card-title">SIGN IN</div>
+            <div class="card-sub">Choose your role to continue</div>
+
+            <div class="role-tabs">
+                <button class="role-tab active" id="tab-visitor" onclick="switchRole('visitor')">
+                    🎡 Visitor
+                </button>
+                <button class="role-tab" id="tab-staff" onclick="switchRole('staff')">
+                    👷 Staff
+                </button>
+            </div>
+
+            <!-- Visitor Form -->
+            <div id="form-visitor">
+                <div class="form-group">
+                    <label class="form-label">Phone Number</label>
+                    <input type="tel" class="form-input" id="visitor-phone" placeholder="Enter your 10-digit number" maxlength="10">
+                    <div class="form-hint">Registered visitors only · Don't have an account? Visit counter</div>
+                </div>
+                <button class="btn-login" id="btn-visitor" onclick="loginVisitor()">
+                    Enter as Visitor →
+                </button>
+            </div>
+
+            <!-- Staff Form -->
+            <div id="form-staff" style="display:none">
+                <div class="form-group">
+                    <label class="form-label">Staff ID</label>
+                    <input type="text" class="form-input" id="staff-id" placeholder="e.g. STF001" style="text-transform:uppercase">
+                    <div class="form-hint">Use your assigned Wonderla Staff ID</div>
+                </div>
+                <button class="btn-login" id="btn-staff" onclick="loginStaff()">
+                    Enter as Staff →
+                </button>
+            </div>
+
+            <div class="error-msg" id="error-msg"></div>
+
+            <div class="demo-section">
+                <div class="demo-title">🔑 Demo Credentials</div>
+                <div class="demo-chips" id="demo-chips">
+                    <span class="demo-chip" onclick="fillDemo('9876543210')">📱 9876543210</span>
+                    <span class="demo-chip" onclick="fillDemo('8765432109')">📱 8765432109</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Create floating emojis
+    const icons = ['🎢','🎡','🎠','💧','🎈','⭐','🎪','🌊','🎭'];
+    const floaters = document.getElementById('floaters');
+    for (let i = 0; i < 15; i++) {
+        const el = document.createElement('div');
+        el.className = 'floater';
+        el.textContent = icons[Math.floor(Math.random() * icons.length)];
+        el.style.left = Math.random() * 100 + '%';
+        el.style.animationDuration = (12 + Math.random() * 20) + 's';
+        el.style.animationDelay = (-Math.random() * 20) + 's';
+        el.style.fontSize = (1 + Math.random() * 2) + 'rem';
+        floaters.appendChild(el);
+    }
+
+    function switchRole(role) {
+        document.getElementById('tab-visitor').classList.toggle('active', role === 'visitor');
+        document.getElementById('tab-staff').classList.toggle('active', role === 'staff');
+        document.getElementById('form-visitor').style.display = role === 'visitor' ? 'block' : 'none';
+        document.getElementById('form-staff').style.display = role === 'staff' ? 'block' : 'none';
+        document.getElementById('error-msg').style.display = 'none';
+
+        const chips = document.getElementById('demo-chips');
+        if (role === 'visitor') {
+            chips.innerHTML = `
+                <span class="demo-chip" onclick="fillDemo('9876543210')">📱 9876543210</span>
+                <span class="demo-chip" onclick="fillDemo('8765432109')">📱 8765432109</span>
+            `;
+        } else {
+            chips.innerHTML = `
+                <span class="demo-chip" onclick="fillDemo('STF001')">👷 STF001 (Manager)</span>
+                <span class="demo-chip" onclick="fillDemo('STF002')">👷 STF002 (Operator)</span>
+            `;
+        }
+    }
+
+    function fillDemo(val) {
+        const isStaff = document.getElementById('tab-staff').classList.contains('active');
+        if (isStaff) document.getElementById('staff-id').value = val;
+        else document.getElementById('visitor-phone').value = val;
+    }
+
+    function showError(msg) {
+        const el = document.getElementById('error-msg');
+        el.textContent = '⚠️ ' + msg;
+        el.style.display = 'block';
+    }
+
+    async function loginVisitor() {
+        const phone = document.getElementById('visitor-phone').value.trim();
+        if (!phone || phone.length < 10) return showError('Please enter a valid 10-digit phone number.');
+        const btn = document.getElementById('btn-visitor');
+        btn.classList.add('loading');
+        btn.textContent = 'Authenticating...';
+        try {
+            const res = await fetch('/api/auth/visitor-login', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phone })
+            });
+            const data = await res.json();
+            if (data.success) {
+                sessionStorage.setItem('user', JSON.stringify(data.user));
+                sessionStorage.setItem('role', 'visitor');
+                window.location.href =  data.redirect;
+            } else {
+                showError(data.message);
+                btn.classList.remove('loading');
+                btn.textContent = 'Enter as Visitor →';
+            }
+        } catch {
+            showError('Connection error. Check if server is running.');
+            btn.classList.remove('loading');
+            btn.textContent = 'Enter as Visitor →';
+        }
+    }
+
+    async function loginStaff() {
+        const staffId = document.getElementById('staff-id').value.trim().toUpperCase();
+        if (!staffId) return showError('Please enter your Staff ID.');
+        const btn = document.getElementById('btn-staff');
+        btn.classList.add('loading');
+        btn.textContent = 'Authenticating...';
+        try {
+            const res = await fetch('/api/auth/staff-login', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ staffId })
+            });
+            const data = await res.json();
+            if (data.success) {
+                sessionStorage.setItem('user', JSON.stringify(data.user));
+                sessionStorage.setItem('role', 'staff');
+                window.location.href = '/staff-dashboard.html';
+            } else {
+                showError(data.message);
+                btn.classList.remove('loading');
+                btn.textContent = 'Enter as Staff →';
+            }
+        } catch {
+            showError('Connection error. Check if server is running.');
+            btn.classList.remove('loading');
+            btn.textContent = 'Enter as Staff →';
+        }
+    }
+
+    // Enter key support
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+            if (!document.getElementById('form-staff').style.display || document.getElementById('form-staff').style.display === 'none') {
+                loginVisitor();
+            } else {
+                loginStaff();
+            }
+        }
+    });
+</script>
+</body>
+</html>
